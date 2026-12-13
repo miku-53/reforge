@@ -22,6 +22,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import sys
 import time
 
@@ -32,7 +33,13 @@ for _stream in (sys.stdout, sys.stderr):
     except Exception:  # noqa: BLE001
         pass
 
-from reforge.agents import build_basic, build_tech_lead, build_worker, WORKER_SPECS
+from reforge.agents import (
+    WORKER_DEFAULT,
+    WORKER_SPECS,
+    build_basic,
+    build_tech_lead,
+    build_worker,
+)
 from reforge.config import get_config
 from reforge.llm import make_llm
 from reforge.repoutil import (
@@ -62,22 +69,6 @@ DEMO_TASK = (
     "要求：不许修改 tests/ 目录，不许删功能，保持公共接口不变。"
     "最后用 git 提交这次改动。"
 )
-
-# 单独运行子 Agent 时，没给任务就用这份默认任务（各自能独立交付的东西不同）
-WORKER_DEFAULT_TASK = {
-    "refactorer": (
-        "把工作仓库里的代码改到 tests/ 里的测试全部通过。"
-        "不许修改 tests/ 目录，保持公共接口不变，改完自己跑一遍测试确认。"
-    ),
-    "reviewer": (
-        "审查工作仓库里的代码，找出安全漏洞和逻辑问题，按严重程度排序，"
-        "每条指出是哪个文件、哪个函数、具体什么问题、怎么改。只审查，不要动任何文件。"
-    ),
-    "tester": (
-        "先跑一遍工作仓库的测试。如果有失败，定位每个失败的根因，"
-        "说明应该改哪里、为什么；如果全部通过，给出结论和覆盖率盲点。不要改业务代码。"
-    ),
-}
 
 
 # ---------------------------------------------------------------------------
@@ -208,10 +199,10 @@ def cmd_worker(args) -> int:
     这里没有 Tech Lead、没有 delegate 工具，跑的就是它自己。
     """
     name = args.worker_name
-    task = args.task or WORKER_DEFAULT_TASK.get(name, "")
+    task = args.task or WORKER_DEFAULT.get(name, "")
     if not task:
         print(f"[错误] 不知道要干什么。给个任务，例如：\n"
-              f"  python run.py worker {name} \"{WORKER_DEFAULT_TASK.get('reviewer', '看看代码有什么问题')}\"")
+              f"  python run.py worker {name} \"{WORKER_DEFAULT.get('reviewer', '看看代码有什么问题')}\"")
         return 2
 
     cfg = get_config()
@@ -535,6 +526,10 @@ def cmd_mcp(args) -> int:
 def cmd_web(args) -> int:
     import webui
 
+    # 网页版里的运行是后端另起的，所以要把 --mock 传下去（读环境变量）
+    if args.mock:
+        os.environ["AGENT_MOCK"] = "1"
+        print("[提示] 离线模拟模式：网页里点运行不会调用真实模型")
     return webui.main(port=args.port)
 
 

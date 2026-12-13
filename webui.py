@@ -52,7 +52,7 @@ INDEX = ROOT / "web" / "index.html"
 
 # 前后端版本号：前端每次刷新都会拿最新的 HTML，但后端是启动时的那个进程。
 # 两边对不上时前端会提示"需要重启"，避免出现"点了没反应/接口 404"这种哑谜。
-API_VERSION = 9
+API_VERSION = 10
 
 # 提交 hash -> 那一次运行的轨迹文件名。存在 runs/.commits.json 里，
 # 这样「提交记录」里每个提交都能点开回放对应的过程。
@@ -443,11 +443,20 @@ class Handler(BaseHTTPRequestHandler):
             task = (query.get("task", [""])[0] or "").strip() or default_task()
             budget = (query.get("budget", ["normal"])[0] or "normal").strip()
             self._stream(task, budget)
+        elif path == "/api/worker":
+            name = (query.get("name", [""])[0] or "").strip()
+            task = (query.get("task", [""])[0] or "").strip()
+            try:
+                steps = int(query.get("steps", ["0"])[0] or 0)
+            except ValueError:
+                steps = 0
+            self._stream(task, "normal", worker=name, steps=steps)
         else:
             self.send_error(404)
 
     # -- SSE --------------------------------------------------------------
-    def _stream(self, task: str, budget: str = "normal") -> None:
+    def _stream(self, task: str, budget: str = "normal",
+                worker: str = "", steps: int = 0) -> None:
         self.send_response(200)
         self.send_header("Content-Type", "text/event-stream; charset=utf-8")
         self.send_header("Cache-Control", "no-cache")
@@ -466,15 +475,33 @@ class Handler(BaseHTTPRequestHandler):
             with _LOCK:
                 ensure_repo()
                 cfg = get_config()
-                steps, budget_label = BUDGETS.get(budget, BUDGETS["normal"])
-                cfg.max_steps = steps          # 按用户选的"跑多深"覆盖步数预算
+                steps_budget, budget_label = BUDGETS.get(budget, BUDGETS["normal"])
+                cfg.max_steps = steps_budget   # 按用户选的"跑多深"覆盖步数预算
                 llm = make_llm(cfg)
-                trace = Trace(name="web")
-                agent = build_tech_lead(cfg, llm, trace, _ensure_mcp(), emit)
+                trace = Trace(name=f"worker-{worker}" if worker else "web")
+
+                if worker:
+                    # 单跑一个子 Agent：没有 Tech Lead、没有 delegate 工具
+                    from reforge.agents import WORKER_DEFAULT, build_worker
+
+                    task = task or WORKER_DEFAULT.get(worker, "")
+                    agent = build_worker(worker, cfg, llm, trace, _ensure_mcp(), emit,
+                                         max_steps=steps or None)
+                    emit("workerinfo", {
+                        "worker": worker,
+                        "name": agent.name,
+                        "prompt_chars": len(agent.system_prompt),
+                        "tools": sorted(agent.tools),
+                        "max_steps": agent.max_steps,
+                        "task": task,
+                    })
+                else:
+                    agent = build_tech_lead(cfg, llm, trace, _ensure_mcp(), emit)
 
                 emit("meta", {"agent": agent.name, "tools": len(agent.tools),
                               "model": "mock" if cfg.mock else cfg.model,
-                              "budget": budget_label, "steps": steps,
+                              "budget": budget_label, "steps": agent.max_steps,
+                              "mode": "worker" if worker else "tech_lead",
                               "trace": str(trace.path), "task": task})
                 emit("tests", {"summary": run_tests(detail=False)})
 
@@ -494,7 +521,7 @@ class Handler(BaseHTTPRequestHandler):
                     save_commit_map(m)
 
                 stats = trace.stats(cfg)
-                emit("answer", {"text": answer})
+                emit("answer", {"text": answer, "agent": agent.name})
                 emit("stats", {"stats": stats})
                 emit("diff", {"diff": (git("diff", "--no-color")[1] or "(没有未提交改动)")[:20000],
                               "log": (git("log", "--oneline", "--no-color", "-8")[1] or "").strip()})

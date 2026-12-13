@@ -67,6 +67,18 @@
   button.danger{background:var(--red);color:#2a0505}
   .copylink{color:var(--blue);cursor:pointer;font-size:11px}
   .copylink:hover{text-decoration:underline}
+  /* 单跑 Agent 的下拉菜单 */
+  .wmenu-wrap{position:relative}
+  .wmenu{display:none;position:absolute;right:0;top:34px;width:246px;background:var(--panel);
+         border:1px solid var(--line);border-radius:9px;padding:6px;z-index:45;
+         box-shadow:0 14px 34px rgba(0,0,0,.55)}
+  .wmenu.on{display:block}
+  .wrow{padding:7px 9px;border-radius:6px;cursor:pointer;display:flex;flex-direction:column;gap:2px}
+  .wrow:hover{background:var(--panel2)}
+  .wrow b{font-size:12px;color:var(--text);font-weight:700}
+  .wrow span{font-size:11px;color:var(--dim)}
+  .wtip{padding:6px 9px 3px;margin-top:4px;border-top:1px solid var(--line);
+        font-size:10.5px;color:#6d7889;line-height:1.6}
   button:disabled{opacity:.45;cursor:not-allowed}
   main{flex:1;display:flex;min-height:0}
   .pane{display:flex;flex-direction:column;min-width:0}
@@ -238,6 +250,15 @@
   <button id="run">开始重构</button>
   <button id="stop" class="danger" style="display:none">停止</button>
   <button class="ghost" id="onlykey" title="隐藏「思考」行，只留工具调用和结果">只看关键步骤</button>
+  <div class="wmenu-wrap">
+    <button class="ghost" id="wbtn" title="不经过 Tech Lead，单独运行一个子 Agent（证明它能独立干活）">单跑 Agent ▾</button>
+    <div class="wmenu" id="wmenu">
+      <div class="wrow" data-w="reviewer"><b>Reviewer</b><span>只审查，不改任何文件 · 6 步</span></div>
+      <div class="wrow" data-w="tester"><b>Tester</b><span>跑测试、定位每个失败的根因 · 10 步</span></div>
+      <div class="wrow" data-w="refactorer"><b>Refactorer</b><span>真正动手改代码 · 14 步</span></div>
+      <div class="wtip">不经过 Tech Lead，跑的就是它自己 · 约 1 分钱</div>
+    </div>
+  </div>
   <button class="ghost" id="reset">重置仓库</button>
 </header>
 
@@ -396,6 +417,7 @@ const esc = s => String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>
 const COLORS = {"tech_lead":"#e6e9ef","worker:refactorer":"#5b9dff",
                 "worker:reviewer":"#ffc857","worker:tester":"#3ddc97","assistant":"#e6e9ef"};
 let running = false, nStep = 0, nTool = 0, tok = 0, tStart = 0, timer = null;
+let runMode = "tech_lead";   // 由 meta 事件告知：tech_lead（主管带）还是 worker（单跑）
 let maxSteps = 18;          // 由 meta 事件更新，用来画底部那条"加热进度"
 
 /** 底部加热条：步数用掉多少，就"烧"到多少 */
@@ -605,7 +627,7 @@ function setTests(counts, summary){
   }
 }
 
-const EXPECTED_API = 9;      // 和后端 webui.API_VERSION 对应；对不上说明要重启服务
+const EXPECTED_API = 10;      // 和后端 webui.API_VERSION 对应；对不上说明要重启服务
 
 function applyState(s){
   if(!s) return;
@@ -724,6 +746,14 @@ function handle(d){
     case "meta":
       $("model").textContent = (d.model==="mock"?"离线模拟":d.model) + " · " + d.tools + " 个工具";
       if (d.steps) { maxSteps = d.steps; setHeat(0); }
+      if (d.mode) runMode = d.mode;
+      break;
+    case "workerinfo":
+      addEvent(
+        `<b>独立运行</b>：只启动 <code>${esc(d.name || ("worker:"+d.worker))}</code>，` +
+        `没有 Tech Lead，也没有 delegate 工具<br>` +
+        `<span class="meta">提示词 ${d.prompt_chars} 字 · 工具 ${d.tools.length} 个（` +
+        `${esc(d.tools.join("、"))}）· 步数上限 ${d.max_steps}</span>`, "answer");
       break;
     case "tests": setTests(d.summary); break;
     case "start":
@@ -767,7 +797,7 @@ function handle(d){
     case "answer": {
       const card = addEvent(
         `<div style="display:flex;justify-content:space-between;align-items:center">
-           <span>${who("tech_lead")}最终结论</span>
+           <span>${who(d.agent || "tech_lead")}最终结论</span>
            <a class="copylink">复制</a>
          </div><div class="body">${esc(d.text)}</div>`, "answer");
       card.querySelector(".copylink").onclick = () => {
@@ -810,7 +840,8 @@ async function finish(){
   document.querySelector('[data-tab="diff"]').click();
 
   const stillFailing = s && s.counts && s.counts.tests && s.counts.tests.failed > 0;
-  mascotSay(stillFailing ? "bad" : "done");
+  // 单跑只看代码不改代码的 Agent（比如 reviewer）时，测试本来就还是红的，不能算"出错"
+  mascotSay(runMode === "worker" ? "done" : (stillFailing ? "bad" : "done"));
 
   const changed = s && s.diff ? (s.diff.match(/^diff --git/gm) || []).length : 0;
   const after = s ? s.counts : null;
@@ -836,6 +867,21 @@ async function startRun(){
   for (const r of RISKY) {
     if (r.re.test(probe)) { if (!confirm(r.msg)) return; break; }
   }
+
+  const task = $("task").value.trim();
+  await startStream("/api/run?task=" + encodeURIComponent(task) +
+                    "&budget=" + encodeURIComponent($("budget").value));
+}
+
+/* 单跑一个子 Agent：没有 Tech Lead、没有 delegate 工具，跑的就是它自己 */
+async function startWorker(name){
+  if(running) return;
+  await startStream("/api/worker?name=" + encodeURIComponent(name));
+}
+
+/* 两种运行共用同一套界面和事件处理，只有请求地址不同 */
+async function startStream(url){
+  if(running) return;
 
   // 先抓一次"跑之前"的基线，结束时好对比（4/10 → 10/10）
   try { beforeCounts = (await (await fetch("/api/state")).json()).counts; }
@@ -863,12 +909,17 @@ async function startRun(){
     $("status").textContent = "淬火中… " + Math.round((Date.now() - tStart) / 1000) + "s";
   }, 500);
 
-  const task = $("task").value.trim();
-  const es = new EventSource("/api/run?task=" + encodeURIComponent(task) +
-                             "&budget=" + encodeURIComponent($("budget").value));
+  const es = new EventSource(url);
   es.onmessage = e => { try{ handle(JSON.parse(e.data)); }catch(err){ console.error(err); } };
   es.onerror = () => { es.close(); if(running) finish(); };
 }
+
+/* 单跑 Agent 的下拉菜单 */
+$("wbtn").onclick = (e) => { e.stopPropagation(); $("wmenu").classList.toggle("on"); };
+document.addEventListener("click", () => $("wmenu").classList.remove("on"));
+document.querySelectorAll("#wmenu .wrow").forEach(r => {
+  r.onclick = () => { $("wmenu").classList.remove("on"); startWorker(r.dataset.w); };
+});
 
 /* ---------- 事件绑定 ---------- */
 $("run").onclick = run;
@@ -1070,6 +1121,8 @@ if (_q.get("tab")) setTimeout(() => {
   if (t) t.click();
 }, 500);
 if (_q.get("help") === "1") setTimeout(openHelp, 500);
+/* ?worker=reviewer 直接单跑某个子 Agent（演示/截图用） */
+if (_q.get("worker")) setTimeout(() => startWorker(_q.get("worker")), 500);
 </script>
 </body>
 </html>
