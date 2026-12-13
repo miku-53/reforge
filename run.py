@@ -32,7 +32,7 @@ for _stream in (sys.stdout, sys.stderr):
     except Exception:  # noqa: BLE001
         pass
 
-from reforge.agents import build_basic, build_tech_lead
+from reforge.agents import build_basic, build_tech_lead, build_worker, WORKER_SPECS
 from reforge.config import get_config
 from reforge.llm import make_llm
 from reforge.repoutil import (
@@ -62,6 +62,22 @@ DEMO_TASK = (
     "要求：不许修改 tests/ 目录，不许删功能，保持公共接口不变。"
     "最后用 git 提交这次改动。"
 )
+
+# 单独运行子 Agent 时，没给任务就用这份默认任务（各自能独立交付的东西不同）
+WORKER_DEFAULT_TASK = {
+    "refactorer": (
+        "把工作仓库里的代码改到 tests/ 里的测试全部通过。"
+        "不许修改 tests/ 目录，保持公共接口不变，改完自己跑一遍测试确认。"
+    ),
+    "reviewer": (
+        "审查工作仓库里的代码，找出安全漏洞和逻辑问题，按严重程度排序，"
+        "每条指出是哪个文件、哪个函数、具体什么问题、怎么改。只审查，不要动任何文件。"
+    ),
+    "tester": (
+        "先跑一遍工作仓库的测试。如果有失败，定位每个失败的根因，"
+        "说明应该改哪里、为什么；如果全部通过，给出结论和覆盖率盲点。不要改业务代码。"
+    ),
+}
 
 
 # ---------------------------------------------------------------------------
@@ -184,6 +200,63 @@ def cmd_chat(args) -> int:
     finally:
         if mcp:
             mcp.close()
+
+
+def cmd_worker(args) -> int:
+    """单独运行一个子 Agent —— 证明"每个 Agent 都能独立完成任务"的入口。
+
+    这里没有 Tech Lead、没有 delegate 工具，跑的就是它自己。
+    """
+    name = args.worker_name
+    task = args.task or WORKER_DEFAULT_TASK.get(name, "")
+    if not task:
+        print(f"[错误] 不知道要干什么。给个任务，例如：\n"
+              f"  python run.py worker {name} \"{WORKER_DEFAULT_TASK.get('reviewer', '看看代码有什么问题')}\"")
+        return 2
+
+    cfg = get_config()
+    if args.mock:
+        cfg.mock = True
+        cfg.force_mock = True
+    ensure_repo()
+    llm = make_llm(cfg)
+    trace = Trace(name=f"worker-{name}")
+    printer = Printer(quiet=args.quiet)
+
+    mcp_names: list[str] = []
+    mcp_client = None
+    if not args.no_mcp:
+        try:
+            from reforge.mcp_client import connect_git_server
+
+            mcp_client, mcp_names = connect_git_server()
+        except Exception as e:  # noqa: BLE001
+            print(f"[警告] Git MCP server 启动失败，跳过：{e}")
+
+    try:
+        agent = build_worker(name, cfg, llm, trace, mcp_names, printer,
+                             max_steps=args.steps or None)
+        print("=" * 74)
+        print(f"【独立运行】只启动 {agent.name}，没有 Tech Lead，没有 delegate 工具")
+        print("-" * 74)
+        print(f"提示词  : 它自己那份（{len(agent.system_prompt)} 字）")
+        print(f"工具    : {len(agent.tools)} 个 —— {', '.join(sorted(agent.tools))}")
+        print(f"步数上限: {agent.max_steps}")
+        print(f"任务    : {task}")
+        print("=" * 74)
+
+        t0 = time.time()
+        answer = agent.run(task)
+        print(f"\n[它的结论]（{(time.time() - t0):.1f}s）\n{answer}")
+        print(f"\n[轨迹] {trace.path}")
+        st = trace.stats(cfg)
+        print(f"[统计] 思考 {st['steps']} 次，工具 {st['tool_calls']} 次"
+              f"（失败 {st['tool_failed']}），tokens {st['total_tokens']}，"
+              f"约 {st['cost']:.4f} 元")
+        return 0
+    finally:
+        if mcp_client:
+            mcp_client.close()
 
 
 def cmd_ask(args) -> int:
@@ -491,6 +564,10 @@ def main() -> int:
 
     sp = sub.add_parser("ask", help="执行单个需求")
     sp.add_argument("task")
+    sp = sub.add_parser("worker", help="单独运行一个子 Agent（证明它能独立完成任务）")
+    sp.add_argument("worker_name", metavar="name", choices=sorted(WORKER_SPECS.keys()))
+    sp.add_argument("task", nargs="?", default="", help="不给就用这个 worker 的默认任务")
+    sp.add_argument("--steps", type=int, default=0, help="覆盖这个 worker 的步数上限")
     sub.add_parser("demo", help="跑完整演示")
     sp = sub.add_parser("eval", help="跑评测集")
     sp.add_argument("--limit", type=int, default=0, help="只跑前 N 道题")
@@ -510,9 +587,9 @@ def main() -> int:
 
     args = p.parse_args()
     handlers = {
-        "ask": cmd_ask, "demo": cmd_demo, "eval": cmd_eval, "tools": cmd_tools,
-        "trace": cmd_trace, "reset": cmd_reset, "mcp": cmd_mcp, "web": cmd_web,
-        "check": cmd_check, "use": cmd_use, "export": cmd_export,
+        "ask": cmd_ask, "worker": cmd_worker, "demo": cmd_demo, "eval": cmd_eval,
+        "tools": cmd_tools, "trace": cmd_trace, "reset": cmd_reset, "mcp": cmd_mcp,
+        "web": cmd_web, "check": cmd_check, "use": cmd_use, "export": cmd_export,
     }
     handler = handlers.get(args.cmd, cmd_chat)
     try:

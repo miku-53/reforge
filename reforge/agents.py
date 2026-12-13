@@ -171,27 +171,42 @@ def _mcp_subset(all_names: list[str], wanted: list[str]) -> list[str]:
 # ---------------------------------------------------------------------------
 # delegate：把"启动一个子 Agent"注册成普通工具
 # ---------------------------------------------------------------------------
+def build_worker(name: str, cfg: Config, llm, trace=None,
+                 mcp_names: list[str] | None = None, on_event=None,
+                 max_steps: int | None = None) -> Agent:
+    """单独构造一个 worker，不经过 Tech Lead。
+
+    存在的意义是**证明每个 Agent 都能独立完成任务**：
+    这里没有主管、没有 delegate 工具，只有它自己的提示词和工具白名单，
+    跑完就能交出自己的结果（改好的代码 / 审查报告 / 测试结论）。
+    """
+    spec = WORKER_SPECS.get(name)
+    if spec is None:
+        raise KeyError(f"没有名为 {name} 的子 Agent，可选：{', '.join(WORKER_SPECS)}")
+    names = list(spec["tools"]) + _mcp_subset(mcp_names or [], spec["mcp"])
+    return Agent(
+        name=f"worker:{name}",
+        cfg=cfg,
+        llm=llm,
+        tools=collect(names),
+        system_prompt=spec["prompt"],
+        max_steps=max_steps or spec["max_steps"],
+        trace=trace,
+        on_event=on_event,
+        depth=1,                 # 没有 delegate 工具，depth 只是标记"我是子 Agent"
+    )
+
+
 def _register_delegate(cfg: Config, llm, trace, mcp_names: list[str], on_event) -> None:
     """这是多 Agent 最巧妙的地方：
     在主管眼里，"叫一个子 Agent"和"读一个文件"没有任何区别，都是调一个工具。"""
 
     def delegate(worker: str, task: str) -> str:
-        spec = WORKER_SPECS.get(worker)
-        if spec is None:
+        try:
+            sub = build_worker(worker, cfg, llm, trace, mcp_names, on_event)
+        except KeyError:
             return f"[错误] 没有名为 {worker} 的子 Agent，可选：{list(WORKER_SPECS)}"
 
-        names = list(spec["tools"]) + _mcp_subset(mcp_names, spec["mcp"])
-        sub = Agent(
-            name=f"worker:{worker}",
-            cfg=cfg,
-            llm=llm,
-            tools=collect(names),
-            system_prompt=spec["prompt"],
-            max_steps=spec["max_steps"],
-            trace=trace,
-            on_event=on_event,
-            depth=1,
-        )
         if trace:
             trace.event("delegate", frm="tech_lead", to=worker, task=task[:200])
         return sub.run(task)
