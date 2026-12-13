@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
-<title>Reforge（重铸）· 代码重构 Agent</title>
+<title>重铸 Reforge · 代码重构 Agent</title>
 <style>
   :root{
     --bg:#0f1115; --panel:#161a21; --panel2:#1c222b; --line:#262d38;
@@ -37,7 +37,7 @@
             font-family:Consolas,"Microsoft YaHei",monospace;font-size:12px;
             line-height:1.75;white-space:pre-wrap;word-break:break-word}
   .logo{font-weight:700;font-size:15px;letter-spacing:.5px}
-  .logo span{color:var(--blue)}
+  .logo span{color:var(--blue);font-size:11px;font-weight:400;margin-left:7px;letter-spacing:.3px}
   .badge{font-size:11px;color:var(--dim);border:1px solid var(--line);
          padding:2px 8px;border-radius:20px}
   #task{flex:1;min-width:200px;background:var(--panel2);border:1px solid var(--line);
@@ -135,7 +135,7 @@
 <body>
 
 <header>
-  <div class="logo">re<span>forge</span></div>
+  <div class="logo">重铸<span>Reforge</span></div>
   <div class="badge" id="model">—</div>
   <input id="task" placeholder="输入需求，回车执行（留空 = 用默认任务）">
   <select id="budget" title="这次要它跑多深">

@@ -1,6 +1,6 @@
-# Reforge（重铸）—— 代码重构与 Code Review Agent
+# 重铸 Reforge —— 代码重构与 Code Review Agent
 
-> 课程作业：构建一个自己的 Agent。
+> 课程作业：构建一个自己的 Agent。**名字叫「重铸」，英文 Reforge。**
 > 场景：接手一段遗留烂代码，让 Agent 自己读懂它、改对它、验证它、提交它。
 
 **一句话原理**：`while 还没结束: 让模型想 → 它要工具就跑工具 → 把结果喂回去`。
