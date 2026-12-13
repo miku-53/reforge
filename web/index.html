@@ -8,13 +8,23 @@
     --bg:#0f1115; --panel:#161a21; --panel2:#1c222b; --line:#262d38;
     --text:#e6e9ef; --dim:#8b95a5; --blue:#5b9dff; --green:#3ddc97;
     --red:#ff6b6b; --amber:#ffc857; --purple:#b98cff;
+    /* 淬火：一点橙色的“热”，只用在品牌和运行态上 */
+    --heat:#ff8a3d; --heat2:#ffd27a; --heat-deep:#e2582a;
   }
   *{box-sizing:border-box}
   body{margin:0;background:var(--bg);color:var(--text);
        font-family:"Microsoft YaHei","PingFang SC",system-ui,sans-serif;font-size:13px;height:100vh;
-       display:flex;flex-direction:column;overflow:hidden}
+       display:flex;flex-direction:column;overflow:hidden;position:relative}
+  /* 顶部一层极淡的热光，让深色不至于死板 */
+  body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;
+    background:
+      radial-gradient(820px 260px at 10% -12%, rgba(255,138,61,.10), transparent 70%),
+      radial-gradient(700px 240px at 92% -16%, rgba(91,157,255,.09), transparent 72%);}
+  body > *{position:relative;z-index:1}
   header{display:flex;align-items:center;gap:14px;padding:10px 16px;
-         background:var(--panel);border-bottom:1px solid var(--line);flex:0 0 auto}
+         background:var(--panel);border-bottom:1px solid var(--line);flex:0 0 auto;
+         transition:box-shadow .3s}
+  body.running header{box-shadow:inset 0 -2px 0 rgba(255,138,61,.45)}
   .srcbar{display:flex;align-items:center;gap:10px;padding:5px 16px;
           background:var(--panel2);border-bottom:1px solid var(--line);
           font-size:11.5px;color:var(--dim);flex:0 0 auto}
@@ -36,8 +46,13 @@
   #helptext{flex:1;overflow:auto;margin:0;padding:14px 20px;color:#c8d0dc;
             font-family:Consolas,"Microsoft YaHei",monospace;font-size:12px;
             line-height:1.75;white-space:pre-wrap;word-break:break-word}
-  .logo{font-weight:700;font-size:15px;letter-spacing:.5px}
-  .logo span{color:var(--blue);font-size:11px;font-weight:400;margin-left:7px;letter-spacing:.3px}
+  .logo{display:flex;align-items:center;gap:9px;font-weight:700;font-size:15px;letter-spacing:.5px}
+  .logo .mark{width:23px;height:23px;border-radius:7px;
+              filter:drop-shadow(0 2px 10px rgba(255,138,61,.35));transition:filter .3s}
+  body.running .logo .mark{filter:drop-shadow(0 0 12px rgba(255,138,61,.85));
+                           animation:heat 1.6s ease-in-out infinite}
+  @keyframes heat{50%{filter:drop-shadow(0 0 20px rgba(255,178,71,.95))}}
+  .logo span{color:var(--blue);font-size:11px;font-weight:400;margin-left:3px;letter-spacing:.3px}
   .badge{font-size:11px;color:var(--dim);border:1px solid var(--line);
          padding:2px 8px;border-radius:20px}
   #task{flex:1;min-width:200px;background:var(--panel2);border:1px solid var(--line);
@@ -59,8 +74,13 @@
   .right{flex:1}
   .tabs{display:flex;gap:2px;padding:8px 10px 0;background:var(--panel);flex:0 0 auto}
   .tab{padding:6px 12px;font-size:12px;color:var(--dim);cursor:pointer;
-       border-radius:6px 6px 0 0;border:1px solid transparent;border-bottom:none}
+       border-radius:6px 6px 0 0;border:1px solid transparent;border-bottom:none;
+       display:flex;align-items:center;gap:6px}
+  .tab::before{content:"";width:6px;height:6px;border-radius:2px;background:#39414f;
+               transition:background .15s, box-shadow .15s}
   .tab.on{background:var(--panel2);color:var(--text);border-color:var(--line)}
+  .tab.on::before{background:var(--heat);box-shadow:0 0 8px rgba(255,138,61,.6)}
+  .tab:hover{color:var(--text)}
   .scroll{flex:1;overflow:auto;padding:0}
   pre{margin:0;padding:12px 14px;font-family:Consolas,"Courier New",monospace;
       font-size:12px;line-height:1.55;white-space:pre-wrap;word-break:break-all}
@@ -68,6 +88,15 @@
   .d-del{color:var(--red);background:rgba(255,107,107,.07)}
   .d-hunk{color:var(--purple)}
   .d-meta{color:var(--dim)}
+  /* 空状态：一滴淬火的水做水印 */
+  .empty-state{display:flex;flex-direction:column;align-items:center;justify-content:center;
+               height:100%;min-height:320px;text-align:center;gap:6px;padding:30px}
+  .empty-state .ghost{width:72px;height:72px;fill:none;stroke:var(--heat);stroke-width:.65;
+                      opacity:.30;margin-bottom:6px;
+                      filter:drop-shadow(0 0 18px rgba(255,138,61,.35))}
+  .empty-state .es-t{font-size:14px;color:#c9d1de;font-weight:700;letter-spacing:.5px}
+  .empty-state .es-d{font-size:12.5px;color:var(--dim)}
+  .empty-state .es-h{margin-top:12px;font-size:11.5px;color:#6d7889;line-height:1.9}
   .f-item{padding:3px 14px;color:var(--dim);font-family:Consolas,monospace;font-size:12px;cursor:pointer}
   .f-item:hover{background:var(--panel2);color:var(--text)}
   .f-item .view,.f-item .del{margin-left:10px;color:var(--blue);font-size:11.5px}
@@ -84,7 +113,10 @@
   .f-item b{color:var(--text);font-weight:400}
   #log{padding:10px 12px;display:flex;flex-direction:column;gap:6px}
   .ev{background:var(--panel);border:1px solid var(--line);border-radius:8px;
-      padding:8px 10px;font-size:12px;line-height:1.5;animation:in .18s ease-out}
+      padding:8px 10px;font-size:12px;line-height:1.5;animation:in .18s ease-out;
+      transition:border-color .15s, background .15s}
+  .ev:hover{border-color:#33405a;background:#181d25}
+  .ev:hover .res{max-height:240px}
   @keyframes in{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
   .ev .who{font-weight:700;font-size:11px;letter-spacing:.3px;margin-right:6px}
   .ev .meta{color:var(--dim);font-size:11px}
@@ -97,7 +129,8 @@
   .ev.summary{border-left:3px solid var(--green);background:#0f2419;color:var(--text)}
   .ev.summary b{color:var(--green)}
   .ev .res{color:var(--dim);font-family:Consolas,monospace;font-size:11px;
-           margin-top:4px;white-space:pre-wrap;word-break:break-all;max-height:76px;overflow:hidden}
+           margin-top:4px;white-space:pre-wrap;word-break:break-all;max-height:76px;
+           overflow:hidden;transition:max-height .2s}
   .ev.ok{border-left:3px solid var(--green)}
   .ev.bad{border-left:3px solid var(--red)}
   .ev.think{border-left:3px solid var(--line);color:var(--dim)}
@@ -114,28 +147,57 @@
   .guide .dim{color:var(--dim);font-size:12px}
   .guide .cols{display:flex;gap:22px;margin:14px 0 16px}
   .guide .cols>div{flex:1}
-  .guide .col-t{font-size:12px;font-weight:700;margin-bottom:6px}
+  .guide .col-t{font-size:12px;font-weight:700;margin-bottom:6px;letter-spacing:.3px}
   .guide .col-t.ok{color:var(--green)}
   .guide .col-t.bad{color:var(--red)}
-  .guide ul.mini{margin:0;padding-left:16px;color:#c3cad6;font-size:12px;line-height:1.75}
-  .guide ul.mini li{margin:0}
+  .guide ul.mini{list-style:none;margin:0;padding:0;color:#c3cad6;font-size:12px;line-height:1.85}
+  .guide ul.mini li{margin:0;position:relative;padding-left:14px}
+  .guide ul.mini li::before{content:"";position:absolute;left:2px;top:9px;
+                            width:5px;height:5px;border-radius:50%;background:var(--line)}
+  .guide .col-t.ok + ul.mini li::before{background:rgba(61,220,151,.45)}
+  .guide .col-t.bad + ul.mini li::before{background:rgba(255,107,107,.45)}
   .chips{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 16px}
   .chip{font-size:12px;padding:4px 10px;border:1px solid var(--line);border-radius:14px;
         color:var(--blue);cursor:pointer;background:var(--panel2)}
   .chip:hover{border-color:var(--blue);background:#162133}
   footer{flex:0 0 auto;display:flex;gap:18px;align-items:center;padding:7px 16px;
-         background:var(--panel);border-top:1px solid var(--line);font-size:11.5px;color:var(--dim)}
+         background:var(--panel);border-top:1px solid var(--line);font-size:11.5px;color:var(--dim);
+         box-shadow:inset 0 1px 0 rgba(255,138,61,.12)}
   .k{color:var(--text)}
   #tests.pass{color:var(--green)} #tests.fail{color:var(--amber)}
+  #status.live{color:var(--heat2)}
   .dot{width:7px;height:7px;border-radius:50%;background:var(--dim);display:inline-block;margin-right:6px}
-  .dot.live{background:var(--green);animation:pulse 1s infinite}
+  .dot.live{background:var(--heat);box-shadow:0 0 8px rgba(255,138,61,.8);animation:pulse 1s infinite}
+  /* 加热条：从左到右由蓝转橙，步数越多越"热" */
+  .heatbar{margin-left:auto;width:132px;height:4px;border-radius:3px;
+           background:#232a35;overflow:hidden;flex:0 0 auto}
+  .heatbar i{display:block;height:100%;width:0;border-radius:3px;
+             background:linear-gradient(90deg,#5b9dff,#ff8a3d 62%,#ffd27a);
+             box-shadow:0 0 10px rgba(255,138,61,.55);transition:width .45s ease}
   @keyframes pulse{50%{opacity:.3}}
 </style>
 </head>
 <body>
 
 <header>
-  <div class="logo">淬火<span>Reforge</span></div>
+  <div class="logo">
+  <svg class="mark" viewBox="0 0 24 24" aria-hidden="true">
+    <defs>
+      <linearGradient id="qheat" x1="0" y1="0" x2="0.4" y2="1">
+        <stop offset="0%" stop-color="#ffd27a"/>
+        <stop offset="52%" stop-color="#ff8a3d"/>
+        <stop offset="100%" stop-color="#e2582a"/>
+      </linearGradient>
+    </defs>
+    <rect width="24" height="24" rx="7" fill="url(#qheat)"/>
+    <!-- 一滴淬火的水，落进烧红的金属 -->
+    <path d="M12 4.4c0 0-4.5 5.2-4.5 8.3a4.5 4.5 0 0 0 9 0c0-3.1-4.5-8.3-4.5-8.3z"
+          fill="#20120a" opacity=".82"/>
+    <path d="M12 9.6c0 0-2 2.4-2 3.7a2 2 0 0 0 4 0c0-1.3-2-3.7-2-3.7z"
+          fill="#ffe3a8"/>
+  </svg>
+  淬火<span>Reforge</span>
+</div>
   <div class="badge" id="model">—</div>
   <input id="task" placeholder="输入需求，回车执行（留空 = 用默认任务）">
   <select id="budget" title="这次要它跑多深">
@@ -205,7 +267,7 @@
            底栏的「测试」数字会一路变化，<b>失败数变成 0</b> 就说明成功了。</p>
         <div class="cols">
           <div>
-            <div class="col-t ok">它擅长（有客观验收标准）</div>
+            <div class="col-t ok">✓ 它擅长（有客观验收标准）</div>
             <ul class="mini">
               <li>修 bug、改行为 —— 测试能验证</li>
               <li>重构、拆函数、消重复代码</li>
@@ -214,7 +276,7 @@
             </ul>
           </div>
           <div>
-            <div class="col-t bad">它做不了（没法验证对错）</div>
+            <div class="col-t bad">✗ 它做不了（没法验证对错）</div>
             <ul class="mini">
               <li>降 AI 率 / 查重降重</li>
               <li>翻译、润色、写文案</li>
@@ -249,6 +311,9 @@
   <span>花费：<span class="k" id="cost">0</span> 元</span>
   <span title="所有历史运行加起来的估算花费">总花费：<span class="k" id="totalcost">—</span> 元
     <span class="dim" id="totalruns"></span></span>
+  <div class="heatbar" title="加热进度：已用步数 / 本次步数预算">
+    <i id="heatfill"></i>
+  </div>
 </footer>
 
 <script>
@@ -257,6 +322,15 @@ const esc = s => String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>
 const COLORS = {"tech_lead":"#e6e9ef","worker:refactorer":"#5b9dff",
                 "worker:reviewer":"#ffc857","worker:tester":"#3ddc97","assistant":"#e6e9ef"};
 let running = false, nStep = 0, nTool = 0, tok = 0, tStart = 0, timer = null;
+let maxSteps = 18;          // 由 meta 事件更新，用来画底部那条"加热进度"
+
+/** 底部加热条：步数用掉多少，就"烧"到多少 */
+function setHeat(step){
+  const el = $("heatfill");
+  if (!el) return;
+  const f = Math.max(0, Math.min(1, step / Math.max(1, maxSteps)));
+  el.style.width = (f * 100).toFixed(1) + "%";
+}
 let onlyKey = true;          // 默认只看关键步骤，思考行折起来，界面不刷屏
 let testBefore = "—", beforeCounts = null;
 const pending = {};   // agent -> [执行中的卡片]，工具跑完时原地替换，不刷屏也不丢顺序
@@ -264,10 +338,17 @@ const pending = {};   // agent -> [执行中的卡片]，工具跑完时原地�
 /* ---------- 左侧面板 ---------- */
 function renderDiff(text){
   if(!text || !text.trim()){
-    $("diff").innerHTML = '<span class="d-meta">(当前还没有任何改动)\n\n' +
-      '· Agent 还没开始改 —— 点右上角「开始重构」\n' +
-      '· 这里显示的是「自导入以来的全部改动」，不管提交过没提交过\n' +
-      '· 想看它分几次提交的 —— 去「提交记录」标签</span>';
+    $("diff").innerHTML =
+      '<div class="empty-state">' +
+        '<svg viewBox="0 0 24 24" class="ghost" aria-hidden="true">' +
+          '<path d="M12 2.6c0 0-6 7-6 11a6 6 0 0 0 12 0c0-4-6-11-6-11z"/>' +
+          '<path d="M12 9.4c0 0-2.4 2.9-2.4 4.5a2.4 2.4 0 0 0 4.8 0c0-1.6-2.4-4.5-2.4-4.5z"/>' +
+        '</svg>' +
+        '<div class="es-t">还没有任何改动</div>' +
+        '<div class="es-d">点右上角「开始重构」，这里会实时长出红绿代码</div>' +
+        '<div class="es-h">· 显示自导入以来的全部改动，提交过也能看到<br>' +
+        '· 想看它分几次提交 —— 去「提交记录」标签</div>' +
+      '</div>';
     return;
   }
   $("diff").innerHTML = text.split("\n").map(l=>{
@@ -524,6 +605,7 @@ function handle(d){
   switch(d.kind){
     case "meta":
       $("model").textContent = (d.model==="mock"?"离线模拟":d.model) + " · " + d.tools + " 个工具";
+      if (d.steps) { maxSteps = d.steps; setHeat(0); }
       break;
     case "tests": setTests(d.summary); break;
     case "start":
@@ -536,6 +618,7 @@ function handle(d){
       addEvent(`${who(d.agent)}<span class="meta">第 ${d.step} 步 · 思考 ${d.latency_ms}ms ·
                 token ${d.prompt_tokens}→${d.completion_tokens}</span>`, "think");
       $("steps").textContent = nStep;
+      setHeat(nStep);
       break;
     case "tool_start": {
       const card = addEvent(
@@ -595,6 +678,7 @@ function handle(d){
 
 async function finish(){
   running = false;
+  document.body.classList.remove("running");
   clearInterval(timer);
   $("run").disabled = false;
   $("stop").style.display = "none";
@@ -636,6 +720,7 @@ async function startRun(){
   catch(e) { beforeCounts = null; }
 
   running = true;
+  document.body.classList.add("running");
   $("run").disabled = true;
   $("stop").style.display = "inline-block";
   $("stop").disabled = false;
@@ -652,7 +737,7 @@ async function startRun(){
   tStart = Date.now();
   clearInterval(timer);
   timer = setInterval(() => {
-    $("status").textContent = "运行中… " + Math.round((Date.now() - tStart) / 1000) + "s";
+    $("status").textContent = "淬火中… " + Math.round((Date.now() - tStart) / 1000) + "s";
   }, 500);
 
   const task = $("task").value.trim();
