@@ -9,31 +9,22 @@
     --text:#e6e9ef; --dim:#8b95a5; --blue:#5b9dff; --green:#3ddc97;
     --red:#ff6b6b; --amber:#ffc857; --purple:#b98cff;
     /* 淬火：一点橙色的“热”，只用在品牌和运行态上 */
-    --heat:#e9d6a6; --heat2:#fff3d0; --heat-deep:#a9853d;
+    --heat:#ff8a3d; --heat2:#ffd27a; --heat-deep:#e2582a;
   }
   *{box-sizing:border-box}
   body{margin:0;background:var(--bg);color:var(--text);
        font-family:"Microsoft YaHei","PingFang SC",system-ui,sans-serif;font-size:13px;height:100vh;
        display:flex;flex-direction:column;overflow:hidden;position:relative}
-  /* 顶部一层白金微光 + 下方两侧压暗，做出"光落下来、暗沉在底下"的纵深 */
+  /* 顶部一层极淡的热光，让深色不至于死板 */
   body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;
     background:
-      radial-gradient(1100px 420px at 50% -20%, rgba(255,243,208,.20), transparent 72%),
-      radial-gradient(820px 340px at 6% -12%, rgba(233,214,166,.13), transparent 70%),
-      radial-gradient(820px 340px at 94% -14%, rgba(91,157,255,.08), transparent 72%),
-      radial-gradient(1000px 560px at -6% 106%, rgba(8,11,18,.9), transparent 62%),
-      radial-gradient(1000px 560px at 106% 106%, rgba(8,11,18,.9), transparent 62%);}
-  /* 最顶上一条极细的金线，像光从外面漏进来 */
-  body::after{content:"";position:fixed;left:0;right:0;top:0;height:1px;z-index:3;
-    pointer-events:none;
-    background:linear-gradient(90deg,transparent,rgba(255,243,208,.55) 30%,
-               rgba(255,243,208,.75) 50%,rgba(255,243,208,.55) 70%,transparent);}
+      radial-gradient(820px 260px at 10% -12%, rgba(255,138,61,.10), transparent 70%),
+      radial-gradient(700px 240px at 92% -16%, rgba(91,157,255,.09), transparent 72%);}
   body > *{position:relative;z-index:1}
   header{display:flex;align-items:center;gap:14px;padding:10px 16px;
-         background:linear-gradient(180deg,rgba(255,243,208,.05),transparent 78%),var(--panel);
-         border-bottom:1px solid var(--line);flex:0 0 auto;
+         background:var(--panel);border-bottom:1px solid var(--line);flex:0 0 auto;
          transition:box-shadow .3s}
-  body.running header{box-shadow:inset 0 -2px 0 rgba(255,243,208,.40)}
+  body.running header{box-shadow:inset 0 -2px 0 rgba(255,138,61,.45)}
   .srcbar{display:flex;align-items:center;gap:10px;padding:5px 16px;
           background:var(--panel2);border-bottom:1px solid var(--line);
           font-size:11.5px;color:var(--dim);flex:0 0 auto}
@@ -57,8 +48,8 @@
             line-height:1.75;white-space:pre-wrap;word-break:break-word}
   .logo{display:flex;align-items:center;gap:9px;font-weight:700;font-size:15px;letter-spacing:.5px}
   .logo .mark{width:23px;height:23px;border-radius:7px;
-              filter:drop-shadow(0 2px 10px rgba(255,243,208,.30));transition:filter .3s}
-  body.running .logo .mark{filter:drop-shadow(0 0 12px rgba(255,243,208,.80));
+              filter:drop-shadow(0 2px 10px rgba(255,138,61,.35));transition:filter .3s}
+  body.running .logo .mark{filter:drop-shadow(0 0 12px rgba(255,138,61,.85));
                            animation:heat 1.6s ease-in-out infinite}
   @keyframes heat{50%{filter:drop-shadow(0 0 20px rgba(255,178,71,.95))}}
   .logo span{color:var(--blue);font-size:11px;font-weight:400;margin-left:3px;letter-spacing:.3px}
@@ -89,8 +80,7 @@
   .wtip{padding:6px 9px 3px;margin-top:4px;border-top:1px solid var(--line);
         font-size:10.5px;color:#6d7889;line-height:1.6}
   button:disabled{opacity:.45;cursor:not-allowed}
-  main{flex:1;display:flex;min-height:0;
-       background:linear-gradient(180deg,rgba(255,243,208,.022),transparent 200px)}
+  main{flex:1;display:flex;min-height:0}
   .pane{display:flex;flex-direction:column;min-width:0}
   .left{flex:0 0 52%;border-right:1px solid var(--line)}
   .right{flex:1}
@@ -101,7 +91,7 @@
   .tab::before{content:"";width:6px;height:6px;border-radius:2px;background:#39414f;
                transition:background .15s, box-shadow .15s}
   .tab.on{background:var(--panel2);color:var(--text);border-color:var(--line)}
-  .tab.on::before{background:var(--heat);box-shadow:0 0 8px rgba(255,243,208,.55)}
+  .tab.on::before{background:var(--heat);box-shadow:0 0 8px rgba(255,138,61,.6)}
   .tab:hover{color:var(--text)}
   .scroll{flex:1;overflow:auto;padding:0}
   pre{margin:0;padding:12px 14px;font-family:Consolas,"Courier New",monospace;
@@ -110,22 +100,12 @@
   .d-del{color:var(--red);background:rgba(255,107,107,.07)}
   .d-hunk{color:var(--purple)}
   .d-meta{color:var(--dim)}
-  /* 空状态：一滴淬火的水 + 一圈极淡的金环，像光落下来的地方 */
-  .empty-state{position:relative;display:flex;flex-direction:column;align-items:center;
-               justify-content:center;height:100%;min-height:320px;text-align:center;
-               gap:6px;padding:30px}
-  .empty-state::before{content:"";position:absolute;left:50%;top:50%;
-                       width:430px;height:430px;margin:-235px 0 0 -215px;border-radius:50%;
-                       border:1px solid rgba(233,214,166,.11);
-                       box-shadow:inset 0 0 90px rgba(255,243,208,.05),
-                                  0 0 60px rgba(255,243,208,.03);
-                       pointer-events:none}
-  .empty-state::after{content:"";position:absolute;left:50%;top:50%;
-                      width:270px;height:270px;margin:-155px 0 0 -135px;border-radius:50%;
-                      border:1px solid rgba(233,214,166,.07);pointer-events:none}
-  .empty-state .ghost{width:84px;height:84px;fill:none;stroke:var(--heat);stroke-width:.6;
-                      opacity:.42;margin-bottom:8px;position:relative;z-index:1;
-                      filter:drop-shadow(0 0 22px rgba(255,243,208,.45))}
+  /* 空状态：一滴淬火的水做水印 */
+  .empty-state{display:flex;flex-direction:column;align-items:center;justify-content:center;
+               height:100%;min-height:320px;text-align:center;gap:6px;padding:30px}
+  .empty-state .ghost{width:72px;height:72px;fill:none;stroke:var(--heat);stroke-width:.65;
+                      opacity:.30;margin-bottom:6px;
+                      filter:drop-shadow(0 0 18px rgba(255,138,61,.35))}
   .empty-state .es-t{font-size:14px;color:#c9d1de;font-weight:700;letter-spacing:.5px}
   .empty-state .es-d{font-size:12.5px;color:var(--dim)}
   .empty-state .es-h{margin-top:12px;font-size:11.5px;color:#6d7889;line-height:1.9}
@@ -194,29 +174,29 @@
   .chip:hover{border-color:var(--blue);background:#162133}
   footer{flex:0 0 auto;display:flex;gap:18px;align-items:center;padding:7px 16px;
          background:var(--panel);border-top:1px solid var(--line);font-size:11.5px;color:var(--dim);
-         box-shadow:inset 0 1px 0 rgba(255,243,208,.10)}
+         box-shadow:inset 0 1px 0 rgba(255,138,61,.12)}
   .k{color:var(--text)}
   #tests.pass{color:var(--green)} #tests.fail{color:var(--amber)}
   #status.live{color:var(--heat2)}
   .dot{width:7px;height:7px;border-radius:50%;background:var(--dim);display:inline-block;margin-right:6px}
-  .dot.live{background:var(--heat);box-shadow:0 0 8px rgba(255,243,208,.75);animation:pulse 1s infinite}
+  .dot.live{background:var(--heat);box-shadow:0 0 8px rgba(255,138,61,.8);animation:pulse 1s infinite}
   /* 加热条：从左到右由蓝转橙，步数越多越"热" */
   .heatbar{margin-left:auto;width:132px;height:4px;border-radius:3px;
            background:#232a35;overflow:hidden;flex:0 0 auto}
   .heatbar i{display:block;height:100%;width:0;border-radius:3px;
-             background:linear-gradient(90deg,#5b9dff,#e9d6a6 55%,#fff3d0);
-             box-shadow:0 0 10px rgba(255,243,208,.50);transition:width .45s ease}
+             background:linear-gradient(90deg,#5b9dff,#ff8a3d 62%,#ffd27a);
+             box-shadow:0 0 10px rgba(255,138,61,.55);transition:width .45s ease}
   /* 看板娘：一滴淬火的水精灵 */
   #mascot{position:fixed;right:24px;bottom:44px;z-index:20;cursor:pointer;
           display:flex;flex-direction:column;align-items:flex-end;gap:7px;
           user-select:none;transition:opacity .2s}
   #mascot.hidden{display:none}
   #mascot svg{width:76px;height:auto;animation:bobbing 3.4s ease-in-out infinite;
-              filter:drop-shadow(0 10px 20px rgba(255,243,208,.28));transition:transform .2s}
+              filter:drop-shadow(0 10px 20px rgba(255,138,61,.30));transition:transform .2s}
   #mascot:hover svg{transform:scale(1.05)}
   @keyframes bobbing{50%{transform:translateY(-6px)}}
   body.running #mascot svg{animation:bobbing .95s ease-in-out infinite;
-                           filter:drop-shadow(0 0 24px rgba(255,243,208,.55))}
+                           filter:drop-shadow(0 0 24px rgba(255,138,61,.6))}
   body.running #mascot .spark{animation:twinkle .9s ease-in-out infinite}
   @keyframes twinkle{50%{opacity:.25;transform:scale(.85);transform-origin:center}}
   #mascot .bubble{max-width:186px;background:var(--panel);border:1px solid var(--line);
@@ -246,9 +226,9 @@
   <svg class="mark" viewBox="0 0 24 24" aria-hidden="true">
     <defs>
       <linearGradient id="qheat" x1="0" y1="0" x2="0.4" y2="1">
-        <stop offset="0%" stop-color="#fff3d0"/>
-        <stop offset="52%" stop-color="#e9d6a6"/>
-        <stop offset="100%" stop-color="#a9853d"/>
+        <stop offset="0%" stop-color="#ffd27a"/>
+        <stop offset="52%" stop-color="#ff8a3d"/>
+        <stop offset="100%" stop-color="#e2582a"/>
       </linearGradient>
     </defs>
     <rect width="24" height="24" rx="7" fill="url(#qheat)"/>
@@ -394,9 +374,9 @@
   <svg viewBox="0 0 96 108" aria-hidden="true">
     <defs>
       <linearGradient id="mbody" x1="0" y1="0" x2="0.35" y2="1">
-        <stop offset="0%" stop-color="#fffaf0"/>
-        <stop offset="42%" stop-color="#efd9a6"/>
-        <stop offset="100%" stop-color="#b98f45"/>
+        <stop offset="0%" stop-color="#ffe6b0"/>
+        <stop offset="42%" stop-color="#ff9a4d"/>
+        <stop offset="100%" stop-color="#d14f27"/>
       </linearGradient>
       <radialGradient id="mshine" cx="45%" cy="30%" r="55%">
         <stop offset="0%" stop-color="#fff" stop-opacity=".65"/>
@@ -410,7 +390,7 @@
     <!-- 落地阴影，别让它浮着 -->
     <ellipse cx="48" cy="101" rx="24" ry="5.5" fill="url(#mshadow)"/>
     <!-- 刚淬好的火花：两粒小小的星 -->
-    <g class="spark" fill="#fff3d0" opacity=".85">
+    <g class="spark" fill="#ffd27a" opacity=".85">
       <path d="M76 26.5l1.3-3.4 1.3 3.4 3.4 1.3-3.4 1.3-1.3 3.4-1.3-3.4-3.4-1.3z"/>
       <path d="M20 44l1-2.6 1 2.6 2.6 1-2.6 1-1 2.6-1-2.6-2.6-1z" opacity=".7"/>
     </g>
