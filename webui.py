@@ -6,7 +6,7 @@
   2. GET /api/state   返回当前仓库状态（测试结果、diff、提交记录）
   3. GET /api/run     SSE 流：边跑 Agent 边把事件推给浏览器
 
-真正的逻辑一行都不在这里 —— 全在 miniagent/ 里。
+真正的逻辑一行都不在这里 —— 全在 reforge/ 里。
 这个文件只是把 Agent 的事件"翻译"成浏览器能画的 JSON。
 """
 
@@ -23,10 +23,10 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
-from miniagent.agents import build_tech_lead
-from miniagent.config import RUNS, get_config
-from miniagent.llm import make_llm
-from miniagent.repoutil import (
+from reforge.agents import build_tech_lead
+from reforge.config import RUNS, get_config
+from reforge.llm import make_llm
+from reforge.repoutil import (
     ARCHIVE_DIR,
     DEMO_DIR,
     REPO,
@@ -45,7 +45,7 @@ from miniagent.repoutil import (
     test_counts,
     use_project,
 )
-from miniagent.trace import Trace, total_usage
+from reforge.trace import Trace, total_usage
 
 ROOT = Path(__file__).resolve().parent
 INDEX = ROOT / "web" / "index.html"
@@ -238,7 +238,7 @@ def _ensure_mcp() -> list[str]:
     global _mcp_client, _mcp_names
     if _mcp_client is not None:
         return _mcp_names
-    from miniagent.mcp_client import connect_git_server
+    from reforge.mcp_client import connect_git_server
 
     _mcp_client, _mcp_names = connect_git_server()
     return _mcp_names
@@ -306,7 +306,7 @@ def load_trace(name: str, limit: int = 1500) -> dict:
     if RUNS.resolve() not in p.parents or not p.is_file():
         return {"ok": False, "message": f"[错误] 找不到轨迹：{name}", "events": []}
     try:
-        from miniagent.trace import load_events
+        from reforge.trace import load_events
 
         events = load_events(p)
     except Exception as e:  # noqa: BLE001
@@ -435,7 +435,7 @@ class Handler(BaseHTTPRequestHandler):
             except Exception as e:  # noqa: BLE001
                 self._json({"path": rel, "content": f"[错误] {type(e).__name__}: {e}"})
         elif path == "/api/cancel":
-            from miniagent.loop import STOP
+            from reforge.loop import STOP
 
             STOP.set()
             self._json({"ok": True})
@@ -544,7 +544,7 @@ def main(port: int = 8000) -> int:
         return 1
 
     url = f"http://127.0.0.1:{p}/"
-    print(f"\n  miniagent Web UI  ->  {url}")
+    print(f"\n  Reforge（重铸）Web UI  ->  {url}")
     print("  Ctrl+C 退出\n")
     if os.getenv("AGENT_NO_BROWSER") != "1":
         try:

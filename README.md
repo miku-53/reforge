@@ -1,4 +1,4 @@
-# miniagent —— 代码重构与 Code Review Agent
+# Reforge（重铸）—— 代码重构与 Code Review Agent
 
 > 课程作业：构建一个自己的 Agent。
 > 场景：接手一段遗留烂代码，让 Agent 自己读懂它、改对它、验证它、提交它。
@@ -39,7 +39,7 @@ Windows 上也可以直接双击 `run.bat`。支持任意 Python 3.9+（已在 3
 
 | 板书要求 | 本项目的实现 | 代码位置 |
 |---|---|---|
-| 1. 构建一个自己的 Agent（有源码） | 全部核心逻辑自己写，没有任何框架 | `miniagent/` |
+| 1. 构建一个自己的 Agent（有源码） | 全部核心逻辑自己写，没有任何框架 | `reforge/` |
 | 2① 工作流 loop（Plan-and-Solve） | Tech Lead 先出计划，再循环执行、验、回退 | `loop.py` 的 `run()`；`agents.py` 的提示词 |
 | 2 tool use | 函数签名自动转 JSON Schema，10 个内置工具 | `tools.py` |
 | 2 MCP | **手写的 Git MCP Server**（status/diff/log/commit） | `mcp_client.py`、`mcp_git.py` |
@@ -105,7 +105,7 @@ agent/
 ├─ webui.py                   网页版后端（标准库 http.server + SSE）
 ├─ web/index.html             网页版前端（单文件，无构建）
 ├─ assets/ui-preview.png      README 里那张界面截图
-├─ miniagent/
+├─ reforge/
 │  ├─ loop.py                 ★ Agent 主循环、上下文裁剪、防死循环
 │  ├─ tools.py                工具注册表 + 10 个内置工具
 │  ├─ agents.py               四个 Agent 的提示词与编排

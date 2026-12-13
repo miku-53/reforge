@@ -173,7 +173,7 @@ def _ensure_git_identity() -> None:
     code, out = git("config", "user.email")
     if not out.strip():
         git("config", "user.email", "agent@localhost")
-        git("config", "user.name", "miniagent")
+        git("config", "user.name", "reforge")
 
 
 def archive_repo() -> str | None:

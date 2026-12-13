@@ -7,7 +7,7 @@
 
 协议：stdin/stdout 上一行一条 JSON-RPC 2.0 消息。
 可以单独跑起来手动试：
-    python -m miniagent.mcp_git
+    python -m reforge.mcp_git
 """
 
 from __future__ import annotations

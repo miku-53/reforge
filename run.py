@@ -32,10 +32,10 @@ for _stream in (sys.stdout, sys.stderr):
     except Exception:  # noqa: BLE001
         pass
 
-from miniagent.agents import build_basic, build_tech_lead
-from miniagent.config import get_config
-from miniagent.llm import make_llm
-from miniagent.repoutil import (
+from reforge.agents import build_basic, build_tech_lead
+from reforge.config import get_config
+from reforge.llm import make_llm
+from reforge.repoutil import (
     DEMO_DIR,
     REPO,
     clear_source,
@@ -49,10 +49,10 @@ from miniagent.repoutil import (
     stash_repo,
     use_project,
 )
-from miniagent.trace import Trace, latest_trace, render
+from reforge.trace import Trace, latest_trace, render
 
 BANNER = r"""
-  miniagent - 代码重构 Agent
+  Reforge（重铸）- 代码重构 Agent
   循环: 思考 -> 调用工具 -> 观察结果 -> 再思考
   团队: Tech Lead + Refactorer + Reviewer + Tester
 """
@@ -111,7 +111,7 @@ def build_runtime(args):
     mcp_client = None
     if not args.no_mcp:
         try:
-            from miniagent.mcp_client import connect_git_server
+            from reforge.mcp_client import connect_git_server
 
             mcp_client, mcp_names = connect_git_server()
         except Exception as e:  # noqa: BLE001
@@ -267,7 +267,7 @@ def _has_two_commits() -> bool:
 
 
 def cmd_eval(args) -> int:
-    from miniagent.eval import run_eval
+    from reforge.eval import run_eval
 
     cfg = get_config()
     if args.mock:
@@ -282,7 +282,7 @@ def cmd_eval(args) -> int:
     mcp_names: list[str] = []
     mcp_client = None
     if not args.no_mcp:
-        from miniagent.mcp_client import connect_git_server
+        from reforge.mcp_client import connect_git_server
 
         mcp_client, mcp_names = connect_git_server()
 
@@ -314,7 +314,7 @@ def cmd_tools(args) -> int:
             print(f"  {t.name:<24} [{t.source}]")
             print(f"      {t.description[:72]}")
             print(f"      参数：{list(t.parameters.get('properties', {}))}")
-        from miniagent.tools import list_skill_meta
+        from reforge.tools import list_skill_meta
 
         print("\n技能手册：")
         for name, desc in list_skill_meta():
@@ -452,7 +452,7 @@ def cmd_export(args) -> int:
 
 
 def cmd_mcp(args) -> int:
-    from miniagent.mcp_git import main as server_main
+    from reforge.mcp_git import main as server_main
 
     print("[MCP] demo server 已启动，按 JSON-RPC 一行一条消息输入（Ctrl+C 退出）")
     server_main()
@@ -468,7 +468,7 @@ def cmd_web(args) -> int:
 # ---------------------------------------------------------------------------
 def main() -> int:
     p = argparse.ArgumentParser(
-        description="miniagent —— 代码重构 Agent（Tech Lead + Refactorer + Reviewer + Tester）",
+        description="Reforge（重铸）—— 代码重构 Agent（Tech Lead + Refactorer + Reviewer + Tester）",
         epilog=(
             "常用例子:\n"
             "  python run.py check                 验证模型配置能不能用（10 秒，不花钱）\n"
