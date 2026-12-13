@@ -199,6 +199,11 @@
                   font-size:12px;line-height:16px;text-align:center;display:none}
   #mascot:hover .closer{display:block}
   #mascot .closer:hover{color:var(--text);border-color:var(--heat)}
+  /* 收起状态：缩成一滴水滴待在角落，点一下就回来 */
+  #mascot.mini svg{width:26px;opacity:.45}
+  #mascot.mini:hover svg{opacity:1;transform:scale(1.15)}
+  #mascot.mini .bubble{display:none}
+  #mascot.mini .closer{display:none}
   @keyframes pulse{50%{opacity:.3}}
 </style>
 </head>
@@ -344,7 +349,7 @@
 <!-- 看板娘：一滴淬火的水精灵（纯 SVG，离线可显示） -->
 <div id="mascot" title="点我换一句">
   <div class="bubble" id="mline">我是淬火小精灵，点右上角「开始重构」试试～</div>
-  <span class="closer" id="mclose" title="暂时隐藏">×</span>
+  <span class="closer" id="mclose" title="收起来（点角落里的小水滴可展开）">×</span>
   <svg viewBox="0 0 96 108" aria-hidden="true">
     <defs>
       <linearGradient id="mbody" x1="0" y1="0" x2="0.35" y2="1">
@@ -420,11 +425,30 @@ function mascotSay(state){
   mascotIdx++;
 }
 
-$("mascot").onclick = () => mascotSay();
-$("mclose").onclick = (e) => {          // 只是这一屏藏起来，刷新就回来
-  e.stopPropagation();
-  $("mascot").classList.add("hidden");
+/* 看板娘：展开态点一下换台词；收起态点一下展开。
+   × 只是"收起来"，缩成角落一滴小水滴，永远不会彻底消失。 */
+const mascotEl = $("mascot");
+mascotEl.onclick = () => {
+  if (mascotEl.classList.contains("mini")) {
+    mascotEl.classList.remove("mini");
+    mascotEl.title = "点我换一句";
+    try { localStorage.removeItem("mascotMini"); } catch (e) {}
+  }
+  mascotSay();
 };
+$("mclose").onclick = (e) => {
+  e.stopPropagation();
+  mascotEl.classList.add("mini");
+  mascotEl.title = "点我展开";
+  try { localStorage.setItem("mascotMini", "1"); } catch (e) {}
+};
+try {                                   // 记住上次是收起还是展开
+  if (localStorage.getItem("mascotMini") === "1") {
+    mascotEl.classList.add("mini");
+    mascotEl.title = "点我展开";
+  }
+} catch (e) {}
+
 let onlyKey = true;          // 默认只看关键步骤，思考行折起来，界面不刷屏
 let testBefore = "—", beforeCounts = null;
 const pending = {};   // agent -> [执行中的卡片]，工具跑完时原地替换，不刷屏也不丢顺序
