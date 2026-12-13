@@ -52,7 +52,7 @@ from reforge.repoutil import (
 from reforge.trace import Trace, latest_trace, render
 
 BANNER = r"""
-  重铸 Reforge - 代码重构 Agent
+  淬火 Reforge - 代码重构 Agent
   循环: 思考 -> 调用工具 -> 观察结果 -> 再思考
   团队: Tech Lead + Refactorer + Reviewer + Tester
 """
@@ -468,7 +468,7 @@ def cmd_web(args) -> int:
 # ---------------------------------------------------------------------------
 def main() -> int:
     p = argparse.ArgumentParser(
-        description="重铸 Reforge —— 代码重构 Agent（Tech Lead + Refactorer + Reviewer + Tester）",
+        description="淬火 Reforge —— 代码重构 Agent（Tech Lead + Refactorer + Reviewer + Tester）",
         epilog=(
             "常用例子:\n"
             "  python run.py check                 验证模型配置能不能用（10 秒，不花钱）\n"

@@ -544,7 +544,7 @@ def main(port: int = 8000) -> int:
         return 1
 
     url = f"http://127.0.0.1:{p}/"
-    print(f"\n  Reforge（重铸）Web UI  ->  {url}")
+    print(f"\n  淬火 Reforge Web UI  ->  {url}")
     print("  Ctrl+C 退出\n")
     if os.getenv("AGENT_NO_BROWSER") != "1":
         try:
