@@ -24,6 +24,7 @@ Refactorer 修完才提交。每次运行的步数、工具调用、token 和花
 python run.py check    # 先验一下模型配置能不能用（连通性 + 工具调用）
 python run.py demo     # 完整演示：基线测试 -> Agent 重构 -> 验收 -> git 记录
 python run.py web      # 网页版：左边 diff，右边 Agent 对话流
+python run.py worker reviewer        # 单独跑一个子 Agent（不带主管，约 1 分钱）
 python run.py use "D:\code\myproj"   # 换成你自己的项目（复制副本，不动原目录）
 ```
 
@@ -44,7 +45,7 @@ Windows 上也可以直接双击 `run.bat`。支持任意 Python 3.9+（已在 3
 | 2 tool use | 函数签名自动转 JSON Schema，10 个内置工具 | `tools.py` |
 | 2 MCP | **手写的 Git MCP Server**（status/diff/log/commit） | `mcp_client.py`、`mcp_git.py` |
 | 2 skills | 3 份操作手册：重构流程 / 安全清单 / 失败定位 | `skills/`、`load_skill` |
-| 2④ Super Agent | Tech Lead + Refactorer + Reviewer + Tester | `agents.py` |
+| 2④ Super Agent | Tech Lead + Refactorer + Reviewer + Tester；每个子 Agent 也能用 `run.py worker` 单独跑 | `agents.py` |
 | 3. 独立的不同的功能 | ①trace 轨迹与成本统计 ②9 题自动评测 ③网页版可视化 | `trace.py`、`eval.py`、`webui.py` |
 | 要求：源码 + 工作过程 | 每次运行生成 JSONL 轨迹；每次改代码进 git | `runs/`、`workspace/repo` |
 | 要求：对源码很了解 | 全仓库中文注释；核心逻辑在本文第三节和第六节讲透 | 全部 |
@@ -92,6 +93,9 @@ while step < max_steps:
 关键设计：**Tech Lead 没有 `write_file` 和 `replace_in_file`**。
 不是提示词求它别自己动手，而是它根本没这个能力——想改代码只能委派。
 这是用工具集约束来保证"多 Agent 不是摆设"。
+
+**每个子 Agent 也能单独跑**（`python run.py worker reviewer`）：
+它和主管调它时用的是同一个 `build_worker()`，所以"独立完成任务"不是纸面说法，是能当场演示的。
 
 ---
 
